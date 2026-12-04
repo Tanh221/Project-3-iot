@@ -31,9 +31,9 @@ services:
       retries: 5
     networks: [iotnet]
 
-  device-a:           # thiết bị nhận
+  device-a:           # bên đáp (responder): chờ hello từ device-b
     build: ./device
-    command: ["python", "mqtt_client.py", "sub", "device-a"]
+    command: ["python", "d2d_client.py", "device-a", "device-b", "resp"]
     environment:
       BROKER_HOST: broker
       DEVICE_ID: device-a
@@ -51,9 +51,9 @@ services:
         condition: service_healthy
     networks: [iotnet]
 
-  device-b:           # thiết bị gửi
+  device-b:           # bên khởi tạo (initiator): chủ động gửi hello tới device-a
     build: ./device
-    command: ["python", "mqtt_client.py", "pub", "device-b"]
+    command: ["python", "d2d_client.py", "device-b", "device-a", "init"]
     environment:
       BROKER_HOST: broker
       DEVICE_ID: device-b

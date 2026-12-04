@@ -156,3 +156,74 @@ Nếu broker từ chối cert mới, nguyên nhân thường là `mosquitto.conf
 | Khóa riêng lưu dạng PEM không mã hóa trong volume | Chấp nhận cho mô phỏng; thiết bị thật dùng secure element hoặc TPM |
 | Chứng thư cấp tay của tuần 1–2 (`certs/device-*.crt`) không còn dùng trong luồng chính | Giữ lại để đối chiếu, có thể xóa khi hoàn tất |
 
+### Các lệnh dùng trong tuần 6
+ 
+Tất cả chạy trong WSL, venv `.venv` đã kích hoạt (`source ~/project3/.venv/bin/activate`).
+ 
+**A. Chuẩn bị: bật CA và kiểm tra**
+ 
+```bash
+cd ~/project3
+pip install -r ca/requirements.txt          # cần cryptography trong venv
+docker compose up -d ca
+docker compose ps ca                         # đợi trạng thái (healthy)
+curl -s localhost:8000/health                # {"status":"ok"}
+```
+ 
+**B. Chạy thử client trên máy (trước khi đóng gói vào container)**
+ 
+```bash
+cd ~/project3/device
+TOKEN=$(docker compose exec -T ca python provision.py device-a | awk '/^token/{print $3}')
+CA_URL=http://localhost:8000 CA_CERT_PATH=../certs/ca.crt \
+DEVICE_ID=device-a ENROLL_TOKEN=$TOKEN DATA_DIR=enrolled-test/step2 \
+python pki_client.py                         # in "enroll thành công, serial=..."
+ 
+ls -l enrolled-test/step2                    # device-a.key (-rw-------), device-a.crt, ca.crt
+openssl verify -CAfile ../certs/ca.crt enrolled-test/step2/device-a.crt     # OK
+openssl x509 -in enrolled-test/step2/device-a.crt -noout -subject -issuer -dates
+ 
+# Chạy lại cùng lệnh enroll ở trên: phải in "đã có chứng thư, bỏ qua enroll"
+CA_URL=http://localhost:8000 CA_CERT_PATH=../certs/ca.crt \
+DEVICE_ID=device-a DATA_DIR=enrolled-test/step2 python pki_client.py
+ 
+sqlite3 -header -column ../ca/data/ca.db "SELECT * FROM devices WHERE device_id='device-a';"   # enrolled = 1
+```
+ 
+**C. Chạy toàn hệ thống trong Docker (từ thư mục gốc `~/project3`)**
+ 
+```bash
+cd ~/project3
+bash scripts/reprovision.sh                  # token mới, xóa volume, build lại, enroll lại
+docker compose ps                            # ca (healthy), broker, device-a, device-b
+ 
+docker compose logs device-a device-b | grep -E "enroll|kết nối|nhận|gửi|LỖI"
+sqlite3 -header -column ca/data/ca.db "SELECT * FROM devices;"
+sqlite3 -header -column ca/data/ca.db "SELECT serial, device_id, status, not_after FROM certificates;"
+```
+ 
+**D. Kiểm tra bên trong container thiết bị**
+ 
+```bash
+docker compose exec device-a ls -l /data     # device-a.key (0600), device-a.crt, ca.crt
+docker compose exec device-a env | grep -E "DEVICE_ID|CA_URL|CERT_DIR|DATA_DIR"
+docker volume ls | grep device               # project3_device-a-data, project3_device-b-data
+```
+ 
+**E. Khi có lỗi**
+ 
+```bash
+docker compose logs broker | tail -20        # broker từ chối cert? (ACL, use_identity_as_username)
+docker compose logs ca | tail -20            # CA trả 400/401/409?
+docker compose config | grep ENROLL_TOKEN    # token có được truyền vào chưa (không được là "")
+docker compose build --no-cache device-a device-b && docker compose up -d device-a device-b   # nghi ngờ build dùng cache cũ
+```
+ 
+**F. Dọn dẹp và commit**
+ 
+```bash
+rm -rf device/enrolled-test/step2            # file thử trên máy (đã nằm trong .gitignore)
+git status -uall                             # không được có .env, *.key, ca.db
+git add device scripts docker-compose.yml .gitignore
+git commit -m "Week 6: device client auto-enroll, per-device volumes"
+```

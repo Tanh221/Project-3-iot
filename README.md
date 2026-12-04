@@ -8,7 +8,6 @@ kết nối bằng TLS + xác thực hai chiều (mTLS) với chứng thư do ro
 - device/   client thiết bị giả lập (Python, paho-mqtt) + Dockerfile
 - certs/    khóa và chứng thư (KHÔNG commit, đã nằm trong .gitignore)
 - captures/ file .pcap bắt gói tin (KHÔNG commit)
-- docs/     ảnh chụp Wireshark, ghi chú
 
 ## Tạo chứng thư (làm tay bằng OpenSSL, tuần 1)
 Root CA, chứng thư broker (serverAuth, SAN) và device-a/device-b (clientAuth).
