@@ -18,6 +18,8 @@ services:
       CA_KEY_PATH: /srv/pki/ca.key
       CA_DB_PATH: /srv/data/ca.db
       CRL_URL: http://ca:8000/cert/crl
+      ADMIN_TOKEN: ${CA_ADMIN_TOKEN:-}     # token quản trị để thu hồi chứng thư (đặt trong .env)
+      CRL_VALID_HOURS: ${CRL_VALID_HOURS:-1}   # thời hạn mỗi bản CRL (nextUpdate)
     volumes:
       - ./certs/ca.crt:/srv/pki/ca.crt:ro
       - ./certs/ca.key:/srv/pki/ca.key:ro
@@ -41,6 +43,7 @@ services:
       CA_URL: http://ca:8000
       CA_CERT_PATH: /pinned/ca.crt
       DATA_DIR: /data
+      RENEW_BEFORE_S: ${RENEW_BEFORE_S:-604800}   # gia hạn chứng thư khi còn ít hơn 7 ngày (đặt số lớn để ép gia hạn khi demo)
     volumes:
       - ./certs/ca.crt:/pinned/ca.crt:ro   # chỉ root cert công khai
       - device-a-data:/data                # khóa + cert riêng của thiết bị
@@ -61,6 +64,7 @@ services:
       CA_URL: http://ca:8000
       CA_CERT_PATH: /pinned/ca.crt
       DATA_DIR: /data
+      RENEW_BEFORE_S: ${RENEW_BEFORE_S:-604800}   # gia hạn chứng thư khi còn ít hơn 7 ngày (đặt số lớn để ép gia hạn khi demo)
     volumes:
       - ./certs/ca.crt:/pinned/ca.crt:ro
       - device-b-data:/data

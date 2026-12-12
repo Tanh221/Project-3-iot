@@ -1,4 +1,7 @@
 """Tuan 7 - Xac thuc hai chieu + khoa phien giua 2 thiet bi.
+
+Module thuan crypto: KHONG phu thuoc MQTT/Docker -> test duoc tren may.
+
 Luong 3 ban tin (SIGMA-like, ky bang khoa ECDSA P-256 trong chung thu):
   1. A -> B : HELLO   {id_a, cert_a, epk_a, nonce_a, ts_a, sig_a}
   2. B -> A : REPLY   {id_b, cert_b, epk_b, nonce_b, ts_b, sig_b}   (sig_b ky ca nonce_a)
@@ -77,7 +80,7 @@ class ReplayGuard:
 
 # ---------- chung thu ----------
 def verify_peer_cert(cert_pem: bytes, ca_pem: bytes, expected_id: str,
-                     now=time.time) -> x509.Certificate:
+                     now=time.time, revocation_check=None) -> x509.Certificate:
     try:
         cert = x509.load_pem_x509_certificate(cert_pem)
         ca = x509.load_pem_x509_certificate(ca_pem)
@@ -92,7 +95,8 @@ def verify_peer_cert(cert_pem: bytes, ca_pem: bytes, expected_id: str,
     cn = cert.subject.get_attributes_for_oid(x509.NameOID.COMMON_NAME)
     if not cn or cn[0].value != expected_id:
         raise HandshakeError("CN chung thu khong khop id thiet bi")
-    # TODO tuan 9: kiem tra CRL/danh sach thu hoi o day
+    if revocation_check is not None:       # tuan 9: kiem tra thu hoi (CRL); nem HandshakeError
+        revocation_check(cert)
     return cert
 
 
@@ -108,6 +112,7 @@ class Session:
     peer_id: str
     k_send: bytes
     k_recv: bytes
+    peer_cert: x509.Certificate | None = None   # tuần 8: xác minh chữ ký bản tin quan trọng
 
     def fingerprint(self) -> str:
         """Dau van de in log/so sanh (KHONG in khoa that)."""
@@ -122,12 +127,13 @@ class Handshake:
 
     def __init__(self, my_id: str, my_key: ec.EllipticCurvePrivateKey,
                  my_cert_pem: bytes, ca_pem: bytes,
-                 guard: ReplayGuard | None = None):
+                 guard: ReplayGuard | None = None, revocation_check=None):
         self.my_id = my_id
         self.key = my_key
         self.cert_pem = my_cert_pem
         self.ca_pem = ca_pem
         self.guard = guard or ReplayGuard()
+        self.revocation_check = revocation_check
         self._esk = X25519PrivateKey.generate()
         self._epk = _raw_pub(self._esk.public_key())
         self.session: Session | None = None
@@ -156,7 +162,8 @@ class Handshake:
             a_id = m["id"]
             nonce_a, epk_a = _unb64(m["nonce"]), _unb64(m["epk"])
             self.guard.check(nonce_a, m["ts"])
-            cert = verify_peer_cert(m["cert"].encode(), self.ca_pem, a_id)
+            cert = verify_peer_cert(m["cert"].encode(), self.ca_pem, a_id,
+                                    revocation_check=self.revocation_check)
             _verify_sig(cert, _unb64(m["sig"]),
                         _pack(b"HS1", a_id.encode(), self.my_id.encode(),
                               epk_a, nonce_a, str(m["ts"]).encode()))
@@ -180,7 +187,8 @@ class Handshake:
                 raise HandshakeError("reply khong khop phien")
             nonce_b, epk_b = _unb64(m["nonce"]), _unb64(m["epk"])
             self.guard.check(nonce_b, m["ts"])
-            cert = verify_peer_cert(m["cert"].encode(), self.ca_pem, self._peer_id)
+            cert = verify_peer_cert(m["cert"].encode(), self.ca_pem, self._peer_id,
+                                    revocation_check=self.revocation_check)
             # sig_b phai ky kem nonce_a cua MINH -> challenge-response
             _verify_sig(cert, _unb64(m["sig"]),
                         _pack(b"HS2", self._peer_id.encode(), self.my_id.encode(),
@@ -219,8 +227,8 @@ class Handshake:
                    info=KDF_INFO + b"|" + a_id.encode() + b"|" + b_id.encode()
                    ).derive(shared)
         k_a2b, k_b2a = okm[:32], okm[32:]
-        self.session = Session(self._peer_id,
-                               *( (k_a2b, k_b2a) if self._role == "A" else (k_b2a, k_a2b) ))
+        k_send, k_recv = (k_a2b, k_b2a) if self._role == "A" else (k_b2a, k_a2b)
+        self.session = Session(self._peer_id, k_send, k_recv, self._peer_cert)
 
 
 def encode(m: dict) -> bytes:
