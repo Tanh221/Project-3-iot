@@ -1,0 +1,9 @@
+impl,op,median_ns,min_ns,ops_per_s
+openssl,ecdsa-p256-sign,20119.6,19997.8,49702.9
+openssl,ecdsa-p256-verify,55808.1,55602.6,17918.6
+openssl,ed25519-sign,36060.7,35707.0,27731.0
+openssl,ed25519-verify,93631.7,93270.3,10680.1
+openssl,x25519-keygen,33792.1,33591.7,29592.7
+openssl,x25519-derive,29409.8,29305.1,34002.3
+openssl,ecdh-p256-keygen,14236.3,14048.2,70242.9
+openssl,ecdh-p256-derive,46350.7,46170.4,21574.6

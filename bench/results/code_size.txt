@@ -1,0 +1,14 @@
+== ascon-aead128 ref -O2 (x86-64, text/data/bss byte)
+   text	   data	    bss	    dec	    hex	filename
+  14000	      0	      0	  14000	   36b0	bin/size_aead.o
+== ascon-aead128 opt64 -O2 (x86-64, text/data/bss byte)
+   text	   data	    bss	    dec	    hex	filename
+  18694	      0	      0	  18694	   4906	bin/size_aead.o
+     32	      0	      0	     32	     20	bin/size_permutations.o
+== ascon-aead128 ref -Os (x86-64, text/data/bss byte)
+   text	   data	    bss	    dec	    hex	filename
+   3024	      0	      0	   3024	    bd0	bin/size_aead.o
+== ascon-aead128 opt64 -Os (x86-64, text/data/bss byte)
+   text	   data	    bss	    dec	    hex	filename
+  18011	      0	      0	  18011	   465b	bin/size_aead.o
+     32	      0	      0	     32	     20	bin/size_permutations.o

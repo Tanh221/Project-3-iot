@@ -19,3 +19,6 @@ certs/*.key
 device/enrolled-test/
 __pycache__/
 .pytest_cache/
+bench/third_party/
+bench/bin/bench/third_party/
+bench/bin/
