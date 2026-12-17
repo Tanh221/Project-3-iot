@@ -51,7 +51,6 @@ Kiểm tra được gọi ở cả hai chiều bắt tay (bên đáp kiểm tra 
 
 Việc từ chối hello mang chứng thư đã thu hồi được kiểm chứng bằng unit test (`test_responder_rejects_revoked_initiator`, `test_initiator_rejects_revoked_responder`).
 
-*(Chèn ảnh chụp log và kết quả `openssl crl` tại đây.)*
 
 ## 5. Hết hạn và gia hạn
 
@@ -80,13 +79,8 @@ Trạng thái trong CA sau đó: các chứng thư cũ của device-b đều `RE
 | Gia hạn | Gia hạn thành công; chứng thư cũ vào CRL; gia hạn nhiều lần liên tiếp; phát lại yêu cầu; chữ ký sai khóa; timestamp cũ; chứng thư đã thu hồi; chứng thư CA lạ; chứng thư hết hạn; trùng khóa cũ; CSR của thiết bị khác; khóa Ed25519 |
 | Thiết bị | CRL hợp lệ; CRL CA lạ/hết hạn/ở tương lai/rác; chặn thiết bị bị thu hồi; fail-closed; soft-fail rồi hết hạn; rollback; bắt tay bị chặn ở cả hai chiều; tương thích khi không có checker |
 
-## 7. Vấn đề phát hiện và cách xử lý
 
-- Sau nhiều lần cấp lại, device-a có 4 chứng thư cũ vẫn `ACTIVE` vì `provision` không thu hồi chứng thư cũ → `provision.py` thu hồi (`superseded`) mỗi lần cấp lại.
-- `reprovision.sh` ghi đè toàn bộ `.env`, làm mất `CA_ADMIN_TOKEN` nên endpoint thu hồi báo chưa cấu hình → script chỉ thay dòng token thiết bị.
-- `pytest` chạy trần không thấy package `app` trong `ca/` → chạy `python -m pytest` (hoặc thêm `pytest.ini` với `pythonpath = .`).
-
-## 8. Ánh xạ mối đe dọa → cơ chế (cập nhật)
+## 7. Ánh xạ mối đe dọa → cơ chế (cập nhật)
 
 | Mối đe dọa | Cơ chế phòng thủ |
 |---|---|
@@ -97,10 +91,9 @@ Trạng thái trong CA sau đó: các chứng thư cũ của device-b đều `RE
 | Phát lại yêu cầu gia hạn | Chứng thư cũ không còn ACTIVE |
 | Chứng thư cũ còn sót sau khi cấp lại | `provision.py` thu hồi chứng thư cũ |
 
-## 9. Hạn chế và việc tiếp theo
+## 9. Hạn chế
 
 - Gia hạn chỉ thực hiện khi container khởi động; khi đang chạy chỉ có cảnh báo. Gia hạn nóng cần nạp lại chứng thư và kết nối lại broker.
 - Hai file khóa/chứng thư được thay thế lần lượt: nếu thiết bị mất điện đúng giữa hai lần ghi thì cặp khóa/chứng thư lệch và phải cấp lại.
 - CRL tải qua HTTP không mã hóa; tính toàn vẹn do chữ ký CA đảm bảo, nhưng kẻ tấn công có thể chặn không cho tải (đã xử lý bằng fail-closed).
 - CRL được sinh mới ở mỗi lần tải (đủ cho quy mô thí nghiệm); hệ thống lớn cần cache hoặc delta CRL/OCSP.
-- Tuần 10: benchmark (C native cho ASCON, AES-GCM, ChaCha20; handshake trong Docker giới hạn tài nguyên). Tuần 11: phân tích bảo mật và demo tấn công/phòng thủ.

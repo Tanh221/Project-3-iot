@@ -67,8 +67,6 @@ AAD gắn gói với đúng cặp thiết bị và đúng hướng nên không t
 | Sửa `seq` trong header | `TỪ CHỐI ...: xác thực thất bại (tag sai)` |
 | Cắt ngắn gói | `TỪ CHỐI ...: gói quá ngắn` |
 
-Trong khi đó dữ liệu thật vẫn được nhận bình thường. *(Chèn ảnh chụp hai terminal tại đây.)*
-
 Lưu ý khi thiết kế demo: gói giữ nguyên `seq` cũ bị chặn ở lớp replay trước khi tới bước kiểm tra tag, nên các case sửa gói dùng `seq` mới chưa gặp để kiểm tra đúng cơ chế xác thực.
 
 ## 7. Ánh xạ mối đe dọa → cơ chế (cập nhật)
