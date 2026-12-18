@@ -1,0 +1,6 @@
+label,payload_B,record_B,overhead_B,write_us,read_us
+tls1.3-mtls-p256,16,38,22,1.22,1.05
+tls1.3-mtls-p256,64,86,22,1.27,1.07
+tls1.3-mtls-p256,256,278,22,1.37,1.22
+tls1.3-mtls-p256,1024,1046,22,1.71,1.42
+tls1.3-mtls-p256,4096,4118,22,2.65,2.22

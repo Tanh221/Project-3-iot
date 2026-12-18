@@ -22,3 +22,5 @@ __pycache__/
 bench/third_party/
 bench/bin/bench/third_party/
 bench/bin/
+pki-copy/
+captures/*.pcap

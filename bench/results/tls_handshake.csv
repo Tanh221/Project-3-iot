@@ -1,0 +1,4 @@
+label,openssl,python,n,metric,median,p95,min,unit
+tls1.3-mtls-p256,OpenSSL 3.5.5 27 Jan 2026,3.14.4,200,handshake_total,1.347,1.411,1.293,ms
+tls1.3-mtls-p256,OpenSSL 3.5.5 27 Jan 2026,3.14.4,200,size.total,5692,5692,5692,bytes
+tls1.3-mtls-p256,OpenSSL 3.5.5 27 Jan 2026,3.14.4,200,rate,738.4,,,handshakes/s
